@@ -136,6 +136,13 @@
         <div class="err">Please enter his club, or write "None".</div>
       </div>
 
+      <div class="field">
+        <label class="q" for="eaNumber">England Athletics (EA) registration number <span class="opt">(write "None" if he isn't registered)</span></label>
+        <input type="text" id="eaNumber" name="eaNumber" required inputmode="numeric" autocomplete="off">
+        <div class="note" style="margin-top:4px">You'll find this on his EA membership card or in the myAthletics portal, or his club can tell you.</div>
+        <div class="err">Please enter his EA number, or write "None".</div>
+      </div>
+
       <div class="field" data-group="bucks">
         <span class="q">Does the athlete live in Buckinghamshire, or was he born in Buckinghamshire?</span>
         <div class="choices yn">
@@ -228,7 +235,7 @@
       <!-- VEST -->
       <div class="card">
         <h2>Running vest</h2>
-                <p class="note" style="margin:0 0 12px">The current Bucks vest is <strong>light blue with a maroon stripe around it</strong> and says <strong>Bucks AA</strong> on the chest. If your son has an older or different Bucks vest, please choose the second option.</p>
+        <p class="note" style="margin:0 0 12px">The current Bucks vest is <strong>light blue with a maroon stripe around it</strong> and says <strong>Bucks AA</strong> on the chest. If your son has an older or different Bucks vest, please choose the second option.</p>
         <div class="field" data-group="vest">
           <span class="q">Please choose one:</span>
           <div class="choices">
@@ -391,6 +398,7 @@
       ageGroup: team.group,
       schoolYear: 'Year ' + team.year,
       club: $('club').value.trim(),
+      eaNumber: $('eaNumber').value.trim(),
       bucks: radio('bucks'),
       seaa: radio('seaa'),
       national: radio('national'),
