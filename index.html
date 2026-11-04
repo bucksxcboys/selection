@@ -109,12 +109,13 @@
       <p style="margin:0 0 10px"><strong>This form is only for the Bucks U14 and U16 Boys cross country teams</strong>: boys in school years 7 to 10. U14 is Years 7 and 8, U16 is Years 9 and 10.</p>
       <p style="margin:0 0 10px">Girls, and boys in other age groups, have their own team managers, so please don't use this form for them.</p>
       <p style="margin:0 0 10px">If your son would like to be considered for selection this season, please fill in one form per athlete.</p>
+      <p style="margin:0 0 10px; padding:10px 12px; background:var(--cyan-soft); border-radius:7px; font-weight:700">Closing date: Friday 6 November 2026</p>
       <p style="margin:0; padding-top:10px; border-top:1px solid var(--line)"><strong>Team manager:</strong> David Small, Bucks Cross Country U14 &amp; U16 Boys Team Manager<br>
       <strong>Questions?</strong> Email <a href="mailto:boysbuckscrosscountry@gmail.com" style="color:var(--maroon); font-weight:700">boysbuckscrosscountry@gmail.com</a></p>
     </div>
 
     <!-- ATHLETE -->
-    <div class="card">
+    <div class="card" id="athleteCard">
       <h2>The athlete</h2>
 
       <div class="field">
@@ -150,7 +151,7 @@
           <label><input type="radio" name="bucks" value="No"> No</label>
         </div>
         <div class="err">Please choose Yes or No.</div>
-        <div class="stop" id="bucksStop">Thank you for your interest. Only athletes who live in, or were born in, Buckinghamshire are eligible for the Bucks team, so there is no need to complete the rest of this form.</div>
+        <div class="stop" id="bucksStop">Thank you for your interest. Only athletes who live in, or were born in, Buckinghamshire are eligible for the Bucks team, so unfortunately he can't be selected.<br><br><strong>Please still press "Submit" below.</strong> This lets the team manager know he isn't eligible, so he won't be considered by mistake in future. You don't need to fill in the rest of the form.</div>
       </div>
     </div>
 
@@ -260,6 +261,8 @@
         </div>
       </div>
 
+    </div><!-- end of questions for eligible athletes -->
+
       <div class="card">
         <p class="note" style="margin:0">These details are used only by the Bucks U14 and U16 Boys cross country team manager to consider your son for selection and, if he is selected, to enter him for races and manage the team on race days. They are kept securely and deleted at the end of the season.</p>
       </div>
@@ -272,7 +275,6 @@
 
       <button type="submit" id="submitBtn">Submit for selection</button>
       <p id="formError"></p>
-    </div>
   </form>
 
   <div id="done" class="card" hidden>
@@ -326,6 +328,7 @@
     $('medicalSub').style.display = radio('medical') === 'Yes' ? 'block' : 'none';
     $('vestSub').style.display = radio('vest') === 'Needs vest' ? 'block' : 'none';
     $('raceStop').style.display = (radio('seaa') === 'No' && radio('national') === 'No') ? 'block' : 'none';
+    $('submitBtn').textContent = notBucks ? 'Submit' : 'Submit for selection';
   }
   form.addEventListener('change', e => {
     refresh();
@@ -343,8 +346,11 @@
   function validate() {
     let first = null;
     const flag = (field, bad) => { field.classList.toggle('invalid', bad); if (bad && !first) first = field; };
+    const eligible = radio('bucks') !== 'No';
+    // Not eligible: only the athlete questions need answering
+    const scope = eligible ? form : $('athleteCard');
 
-    form.querySelectorAll('input[required], textarea[required]').forEach(el => {
+    scope.querySelectorAll('input[required], textarea[required]').forEach(el => {
       let bad = !el.value.trim();
       if (!bad && el.type === 'email') bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
       flag(el.closest('.field'), bad);
@@ -357,7 +363,8 @@
       $('dobErr').textContent = 'Please enter his date of birth.';
     }
 
-    form.querySelectorAll('[data-group]').forEach(g => flag(g, !radio(g.dataset.group)));
+    scope.querySelectorAll('[data-group]').forEach(g => flag(g, !radio(g.dataset.group)));
+    if (!eligible) return first;
 
     if (radio('medical') === 'Yes' && !$('medicalDetails').value.trim()) {
       $('medicalDetailsErr').style.display = 'block';
@@ -382,7 +389,7 @@
     e.preventDefault();
     const err = $('formError');
     err.style.display = 'none';
-    if (radio('bucks') === 'No') return;
+    const eligible = radio('bucks') !== 'No';
 
     const first = validate();
     if (first) {
@@ -400,6 +407,10 @@
       club: $('club').value.trim(),
       eaNumber: $('eaNumber').value.trim(),
       bucks: radio('bucks'),
+      website: $('website').value
+    });
+    if (eligible) {
+      const more = {
       seaa: radio('seaa'),
       national: radio('national'),
       medical: radio('medical'),
@@ -410,9 +421,10 @@
       parentMobile: $('parentMobile').value.trim(),
       whatsapp: radio('whatsapp'),
       vest: radio('vest'),
-      vestSize: radio('vest') === 'Needs vest' ? $('vestSize').value : '',
-      website: $('website').value
-    });
+      vestSize: radio('vest') === 'Needs vest' ? $('vestSize').value : ''
+      };
+      Object.keys(more).forEach(k => data.set(k, more[k]));
+    }
 
     const btn = $('submitBtn');
     btn.disabled = true;
@@ -420,8 +432,11 @@
     try {
       await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: data });
       form.hidden = true;
-      $('doneMsg').textContent = "We've received " + data.get('athleteName') + "'s details for the " +
-        team.group + " Boys team. A confirmation email is on its way to " + data.get('parentEmail') + ".";
+      $('doneMsg').textContent = eligible
+        ? "We've received " + data.get('athleteName') + "'s details for the " + team.group +
+          " Boys team. A confirmation email is on its way to " + data.get('parentEmail') + "."
+        : "Thank you. We've recorded that " + data.get('athleteName') +
+          " isn't eligible for the Bucks team this season.";
       $('done').hidden = false;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (ex) {
@@ -429,7 +444,7 @@
       err.style.display = 'block';
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Submit for selection';
+      refresh();
     }
   });
 
